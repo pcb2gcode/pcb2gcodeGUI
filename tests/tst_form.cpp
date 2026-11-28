@@ -24,11 +24,14 @@
 #include "pcb2gcode.h"
 #include "previewpane.h"
 
+#include <QFileDialog>
+#include <QFileSystemModel>
 #include <QGraphicsView>
 #include <QLabel>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTabWidget>
+#include <QTemporaryDir>
 #include <QWheelEvent>
 #include <QtTest>
 
@@ -70,6 +73,7 @@ private slots:
     void previewZoomSticks();
     void unknownExpressions();
     void reportedProblems();
+    void locateExecutableFilter();
 
 private:
     OptionForm *form = nullptr;
@@ -369,6 +373,42 @@ void TestForm::previewZoomSticks()
     QTest::qWait(50);
     QVERIFY2(pane.view()->transform().m11() > fitted * 2,
              qPrintable(QString::number(pane.view()->transform().m11() / fitted)));
+}
+
+void TestForm::locateExecutableFilter()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString exe = pcb2gcode::executableName();
+    for (const QString &name : {exe, QStringLiteral("pcb2gcode-old"), QStringLiteral("other.txt")}) {
+        QFile f(QDir(dir.path()).filePath(name));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+    }
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("subdir")));
+
+    QFileDialog dialog;
+    dialog.setOption(QFileDialog::DontUseNativeDialog, true);
+    dialog.setFileMode(QFileDialog::ExistingFile);
+    dialog.setDirectory(dir.path());
+    dialog.setNameFilter(pcb2gcode::executableFileFilter());
+
+    const QStringList filters = dialog.nameFilters();
+    QCOMPARE(filters.size(), 2);
+    QCOMPARE(dialog.selectedNameFilter(), filters.at(0));
+    QCOMPARE(filters.at(1), QStringLiteral("All files (*)"));
+
+    auto *model = dialog.findChild<QFileSystemModel *>();
+    QVERIFY(model);
+    QCOMPARE(QDir(dir.path()).entryList(model->nameFilters(), QDir::Files), QStringList{exe});
+    QVERIFY(QDir(dir.path()).entryList(model->nameFilters(), QDir::AllDirs | QDir::NoDotAndDotDot)
+                .contains(QStringLiteral("subdir")));
+
+    dialog.selectNameFilter(filters.at(1));
+    QCOMPARE(dialog.selectedNameFilter(), QStringLiteral("All files (*)"));
+    const QStringList allFiles = QDir(dir.path()).entryList(model->nameFilters(), QDir::Files);
+    QVERIFY(allFiles.contains(exe));
+    QVERIFY(allFiles.contains(QStringLiteral("pcb2gcode-old")));
+    QVERIFY(allFiles.contains(QStringLiteral("other.txt")));
 }
 
 QTEST_MAIN(TestForm)

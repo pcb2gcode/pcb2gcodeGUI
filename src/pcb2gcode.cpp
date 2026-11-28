@@ -82,6 +82,11 @@ QString executableName()
 #endif
 }
 
+QString executableFileFilter()
+{
+    return QObject::tr("pcb2gcode executable (%1);;All files (*)").arg(executableName());
+}
+
 QString locate(const QString &configuredPath)
 {
     if (!configuredPath.isEmpty()) {

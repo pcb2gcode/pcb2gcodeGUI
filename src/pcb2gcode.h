@@ -53,6 +53,7 @@ std::optional<CheckResult> parseCheckOutput(const QByteArray &output);
 std::optional<CheckResult> checkOptions(const QString &program, const QStringList &arguments, int timeoutMs = 10000);
 
 QString executableName();
+QString executableFileFilter();
 
 // Finds pcb2gcode: the configured path, next to the GUI, on PATH, then in common
 // install locations (Finder-started macOS apps don't get the shell's PATH).

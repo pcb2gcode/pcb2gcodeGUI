@@ -640,7 +640,8 @@ void MainWindow::resetDefaultConfig()
 void MainWindow::locatePcb2gcode()
 {
     const QString start = m_probe.program.isEmpty() ? QDir::homePath() : QFileInfo(m_probe.program).absolutePath();
-    const QString path = QFileDialog::getOpenFileName(this, tr("Locate pcb2gcode"), start);
+    const QString path = QFileDialog::getOpenFileName(this, tr("Locate pcb2gcode"), start,
+                                                      pcb2gcode::executableFileFilter());
     if (path.isEmpty())
         return;
     const ConfigFile current = m_form->toConfig();
